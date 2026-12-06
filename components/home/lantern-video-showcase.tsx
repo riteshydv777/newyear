@@ -22,20 +22,26 @@ export function LanternVideoShowcase() {
       ([entry]) => {
         if (entry.isIntersecting) {
           setIsVisible(true);
-          if (videoRef.current && videoRef.current.paused) {
-            videoRef.current.play().then(() => setIsPlaying(true)).catch(() => {});
-          }
         } else if (videoRef.current && !videoRef.current.paused) {
           videoRef.current.pause();
           setIsPlaying(false);
         }
       },
-      { threshold: 0.25 }
+      { threshold: 0.2 }
     );
 
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
+
+  useEffect(() => {
+    const vid = videoRef.current;
+    if (isVisible && vid) {
+      vid.muted = isMuted;
+      vid.load();
+      vid.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
+    }
+  }, [isVisible]);
 
   const togglePlay = () => {
     if (!videoRef.current) return;
@@ -83,18 +89,13 @@ export function LanternVideoShowcase() {
             <video
               ref={videoRef}
               loop
-              muted={isMuted}
+              muted
               playsInline
-              preload="none"
+              preload="metadata"
               poster="/images/hero-sky.png"
               className="w-full h-full object-cover"
             >
-              {isVisible && (
-                <>
-                  <source src="/videos/sky-lanterns.mp4" type="video/mp4" />
-                  <source src="/videos/sky-lanterns.webm" type="video/webm" />
-                </>
-              )}
+              {isVisible && <source src="/videos/sky-lanterns.webm" type="video/webm" />}
             </video>
 
             <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-slate-950/30 pointer-events-none" />

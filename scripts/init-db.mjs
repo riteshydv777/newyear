@@ -1,20 +1,31 @@
 import mysql from 'mysql2/promise';
 import bcrypt from 'bcryptjs';
 
+const targetDb = process.env.MYSQL_DATABASE || 'make_your_wish_db';
+const useSsl =
+  process.env.MYSQL_SSL === 'true' ||
+  process.env.MYSQL_SSL === '1' ||
+  Boolean(process.env.MYSQL_HOST && !['localhost', '127.0.0.1'].includes(process.env.MYSQL_HOST));
+
 const dbConfig = {
   host: process.env.MYSQL_HOST || 'localhost',
   port: Number(process.env.MYSQL_PORT) || 3306,
   user: process.env.MYSQL_USER || 'root',
   password: process.env.MYSQL_PASSWORD || 'root',
+  ...(useSsl ? { ssl: { rejectUnauthorized: false } } : {}),
 };
 
 async function main() {
-  console.log('Connecting to MySQL...');
+  console.log(`Connecting to MySQL (${dbConfig.host}:${dbConfig.port}, SSL=${useSsl})...`);
   const connection = await mysql.createConnection(dbConfig);
 
-  console.log('Creating database make_your_wish_db if not exists...');
-  await connection.query('CREATE DATABASE IF NOT EXISTS make_your_wish_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;');
-  await connection.query('USE make_your_wish_db;');
+  try {
+    console.log(`Ensuring database ${targetDb} exists...`);
+    await connection.query(`CREATE DATABASE IF NOT EXISTS \`${targetDb}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;`);
+  } catch (err) {
+    console.log(`Skipping CREATE DATABASE (${err.message}); connecting directly to ${targetDb}...`);
+  }
+  await connection.query(`USE \`${targetDb}\`;`);
 
   console.log('Creating tables...');
 

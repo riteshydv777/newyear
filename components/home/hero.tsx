@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import Image from 'next/image';
 import {
   Sparkles,
@@ -22,6 +22,15 @@ export function Hero({ startingPrice = 199 }: { startingPrice?: number }) {
   const [isMuted, setIsMuted] = useState(true);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [heroWish, setHeroWish] = useState('May 2027 bring peace, abundance, and joy.');
+
+  // Ensure muted autoplay starts reliably after React hydration
+  useEffect(() => {
+    const vid = videoRef.current;
+    if (activeTab === 'video' && vid) {
+      vid.muted = isMuted;
+      vid.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
+    }
+  }, [activeTab]);
 
   const togglePlay = () => {
     if (!videoRef.current) return;
@@ -159,13 +168,12 @@ export function Hero({ startingPrice = 199 }: { startingPrice?: number }) {
                     ref={videoRef}
                     autoPlay
                     loop
-                    muted={isMuted}
+                    muted
                     playsInline
-                    preload="metadata"
+                    preload="auto"
                     poster="/images/hero-sky.png"
                     className="w-full h-full object-cover"
                   >
-                    <source src="/videos/sky-lanterns.mp4" type="video/mp4" />
                     <source src="/videos/sky-lanterns.webm" type="video/webm" />
                   </video>
 

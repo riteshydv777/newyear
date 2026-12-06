@@ -5,7 +5,12 @@ declare global {
   var _mysqlPool: Pool | undefined;
 }
 
-const poolConfig = {
+const useSsl =
+  process.env.MYSQL_SSL === 'true' ||
+  process.env.MYSQL_SSL === '1' ||
+  Boolean(process.env.MYSQL_HOST && !['localhost', '127.0.0.1'].includes(process.env.MYSQL_HOST));
+
+const poolConfig: mysql.PoolOptions = {
   host: process.env.MYSQL_HOST || 'localhost',
   port: Number(process.env.MYSQL_PORT) || 3306,
   user: process.env.MYSQL_USER || 'root',
@@ -16,9 +21,10 @@ const poolConfig = {
   maxIdle: 15,
   idleTimeout: 60000,
   queueLimit: 200,
-  connectTimeout: 5000,
+  connectTimeout: 8000,
   enableKeepAlive: true,
   keepAliveInitialDelay: 10000,
+  ...(useSsl ? { ssl: { rejectUnauthorized: false } } : {}),
 };
 
 export const pool: Pool = global._mysqlPool || mysql.createPool(poolConfig);
