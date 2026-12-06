@@ -7,6 +7,7 @@ import { SiteHeader } from '@/components/site/site-header';
 import { SiteFooter } from '@/components/site/site-footer';
 import { Sparkles, CheckCircle2, Truck, Package, ArrowRight, ShieldCheck } from 'lucide-react';
 import { formatPrice } from '@/lib/product';
+import { OrderTrackingTimeline } from '@/components/orders/order-timeline';
 
 export default function OrderSuccessPage() {
   const params = useParams();
@@ -81,16 +82,20 @@ export default function OrderSuccessPage() {
               </div>
             </div>
 
-            {/* Delivery Timeline */}
-            <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 flex items-center gap-4">
-              <Truck className="size-6 text-emerald-700 shrink-0" />
-              <div className="text-xs">
-                <p className="font-bold text-emerald-900">Guaranteed Pre-New Year Arrival</p>
-                <p className="text-emerald-700 mt-0.5">
-                  Expected delivery by <strong>30th December 2026</strong> at {order?.city || 'your address'}.
-                </p>
+            {/* Delivery Timeline & OTP */}
+            {order ? (
+              <OrderTrackingTimeline order={order} />
+            ) : (
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 flex items-center gap-4">
+                <Truck className="size-6 text-emerald-700 shrink-0" />
+                <div className="text-xs">
+                  <p className="font-bold text-emerald-900">Guaranteed Pre-New Year Arrival</p>
+                  <p className="text-emerald-700 mt-0.5">
+                    Expected delivery by <strong>30th December 2026</strong>.
+                  </p>
+                </div>
               </div>
-            </div>
+            )}
 
             {/* Customer & Shipping Summary */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 text-xs border-b border-slate-100 pb-6">

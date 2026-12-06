@@ -88,7 +88,12 @@ export function SiteFooter() {
             </li>
             <li>
               <Link href="/orders" className="hover:text-amber-700 transition-colors">
-                Track My Order & Wish
+                My Orders & Wishes
+              </Link>
+            </li>
+            <li>
+              <Link href="/track" className="hover:text-amber-700 transition-colors font-semibold text-amber-800">
+                Track My Order Live
               </Link>
             </li>
           </ul>
@@ -121,6 +126,11 @@ export function SiteFooter() {
             <li>
               <Link href="/login" className="hover:text-amber-700 transition-colors">
                 Customer Account Sign In
+              </Link>
+            </li>
+            <li>
+              <Link href="/delivery" className="hover:text-blue-700 transition-colors font-semibold">
+                Delivery Partner Login
               </Link>
             </li>
           </ul>

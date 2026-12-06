@@ -13,25 +13,32 @@ import { FaqSection } from '@/components/home/faq-section';
 import { StickyBuyBar } from '@/components/home/sticky-buy-bar';
 import { SiteFooter } from '@/components/site/site-footer';
 import { SiteHeader } from '@/components/site/site-header';
+import { getProductsCached } from '@/lib/products-data';
 
-export default function HomePage() {
+// Revalidate cached server page every 60s (and immediately via revalidatePath on admin edits)
+export const revalidate = 60;
+
+export default async function HomePage() {
+  const products = await getProductsCached();
+  const lowestPrice = products.length > 0 ? Math.min(...products.map((p) => Number(p.price))) : 199;
+
   return (
     <>
       <SiteHeader />
-      <main id="main">
+      <main id="main" className="overflow-x-hidden">
         {/* 1. Hero with Instant Video & Wish Customizer in Top Fold */}
-        <Hero />
+        <Hero startingPrice={lowestPrice} />
 
         {/* 2. Quick Safety & Legal Certification Ribbon */}
         <QuickSafetyStrip />
 
-        {/* 3. Product Catalog directly accessible right at the top */}
-        <ProductCatalog />
+        {/* 3. Product Catalog directly accessible right at the top (SSR-cached) */}
+        <ProductCatalog initialProducts={products} />
 
         {/* 4. Official Indian Legal Status & Flight Safety Hub */}
         <SafetyComplianceSection />
 
-        {/* 5. Full Cinematic Sky Lantern Festival Video Experience */}
+        {/* 5. Full Cinematic Sky Lantern Festival Video Experience (Lazy-loaded on scroll) */}
         <LanternVideoShowcase />
 
         {/* 6. Comparative Safety Matrix vs Dangerous Roadside Copies */}
@@ -54,7 +61,7 @@ export default function HomePage() {
       </main>
       <SiteFooter />
       <CartDrawer />
-      <StickyBuyBar />
+      <StickyBuyBar startingPrice={lowestPrice} />
     </>
   );
 }

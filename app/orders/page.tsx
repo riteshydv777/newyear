@@ -6,6 +6,7 @@ import { SiteHeader } from '@/components/site/site-header';
 import { SiteFooter } from '@/components/site/site-footer';
 import { useAuth } from '@/components/auth/auth-provider';
 import { formatPrice } from '@/lib/product';
+import { OrderTrackingTimeline } from '@/components/orders/order-timeline';
 import {
   Sparkles,
   Package,
@@ -47,7 +48,14 @@ export default function MyOrdersPage() {
         return (
           <span className="rounded-full bg-blue-100 border border-blue-300 px-3 py-1 text-xs text-blue-900 font-bold inline-flex items-center gap-1.5">
             <Truck className="size-3" />
-            Dispatched via Express Courier
+            Dispatched / Rider Assigned
+          </span>
+        );
+      case 'out_for_delivery':
+        return (
+          <span className="rounded-full bg-amber-100 border border-amber-400 px-3 py-1 text-xs text-amber-950 font-bold inline-flex items-center gap-1.5 animate-pulse">
+            <Truck className="size-3 text-amber-700" />
+            Out For Delivery Today
           </span>
         );
       case 'delivered':
@@ -186,6 +194,9 @@ export default function MyOrdersPage() {
                     </div>
                   </div>
 
+                  {/* Live 5-Step Tracking & Secret Delivery OTP */}
+                  <OrderTrackingTimeline order={order} />
+
                   {/* Bottom tracking details */}
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-slate-100 pt-4 text-xs text-slate-500">
                     <div>
@@ -197,13 +208,22 @@ export default function MyOrdersPage() {
                       )}
                     </div>
 
-                    <Link
-                      href={`/order-success/${order.order_number || order.id}`}
-                      className="text-amber-700 hover:underline inline-flex items-center gap-1 font-bold"
-                    >
-                      <span>View Confirmation Slip</span>
-                      <ExternalLink className="size-3.5" />
-                    </Link>
+                    <div className="flex flex-wrap gap-4">
+                      <Link
+                        href={`/track?order=${encodeURIComponent(order.order_number)}`}
+                        className="text-blue-700 hover:underline inline-flex items-center gap-1 font-bold"
+                      >
+                        <span>Live Tracking Page</span>
+                        <ExternalLink className="size-3.5" />
+                      </Link>
+                      <Link
+                        href={`/order-success/${order.order_number || order.id}`}
+                        className="text-amber-700 hover:underline inline-flex items-center gap-1 font-bold"
+                      >
+                        <span>Confirmation Slip</span>
+                        <ExternalLink className="size-3.5" />
+                      </Link>
+                    </div>
                   </div>
                 </div>
               ))}

@@ -26,10 +26,15 @@ async function main() {
       email VARCHAR(191) NOT NULL UNIQUE,
       password_hash VARCHAR(255) NOT NULL,
       phone VARCHAR(20),
-      role ENUM('user', 'admin') DEFAULT 'user',
+      role ENUM('user', 'admin', 'delivery') DEFAULT 'user',
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
     ) ENGINE=InnoDB;
+  `);
+
+  // Ensure role ENUM includes 'delivery' on existing tables
+  await connection.query(`
+    ALTER TABLE users MODIFY COLUMN role ENUM('user', 'admin', 'delivery') DEFAULT 'user';
   `);
 
   // Products table
@@ -71,13 +76,24 @@ async function main() {
       total_amount INT NOT NULL,
       payment_method VARCHAR(50) DEFAULT 'cod',
       payment_status ENUM('pending', 'paid', 'failed') DEFAULT 'pending',
-      order_status ENUM('confirmed', 'inscribing_wish', 'shipped', 'delivered', 'cancelled') DEFAULT 'confirmed',
+      razorpay_order_id VARCHAR(100) NULL,
+      razorpay_payment_id VARCHAR(100) NULL,
+      razorpay_signature VARCHAR(255) NULL,
+      order_status ENUM('confirmed', 'inscribing_wish', 'shipped', 'out_for_delivery', 'delivered', 'cancelled') DEFAULT 'confirmed',
+      delivery_partner_id INT NULL,
+      delivery_otp VARCHAR(6) NULL,
+      delivery_verified BOOLEAN DEFAULT FALSE,
+      delivery_notes VARCHAR(255) NULL,
+      assigned_at TIMESTAMP NULL,
+      out_for_delivery_at TIMESTAMP NULL,
+      delivered_at TIMESTAMP NULL,
       custom_wish TEXT,
       wish_tag VARCHAR(100),
       tracking_number VARCHAR(100),
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       INDEX (customer_email),
-      INDEX (order_number)
+      INDEX (order_number),
+      INDEX (delivery_partner_id)
     ) ENGINE=InnoDB;
   `);
 
@@ -121,10 +137,11 @@ async function main() {
     ) ENGINE=InnoDB;
   `);
 
-  console.log('Seeding initial admin user...');
+  console.log('Seeding initial admin, customer, and default delivery partner...');
   const salt = await bcrypt.genSalt(10);
   const adminPasswordHash = await bcrypt.hash('admin123', salt);
   const userPasswordHash = await bcrypt.hash('user123', salt);
+  const riderPasswordHash = await bcrypt.hash('rider123', salt);
 
   await connection.query(`
     INSERT INTO users (name, email, password_hash, phone, role)
@@ -138,81 +155,87 @@ async function main() {
     ON DUPLICATE KEY UPDATE name='Aarav Sharma';
   `, [userPasswordHash]);
 
-  console.log('Seeding products...');
+  await connection.query(`
+    INSERT INTO users (name, email, password_hash, phone, role)
+    VALUES ('Rahul Verma (Rider)', 'rider@makeyourwish.com', ?, '+91 9811122334', 'delivery')
+    ON DUPLICATE KEY UPDATE name='Rahul Verma (Rider)', role='delivery', password_hash=VALUES(password_hash);
+  `, [riderPasswordHash]);
+
+  console.log('Ensuring Razorpay & Delivery tracking columns exist on orders...');
+  await connection.query(`
+    ALTER TABLE orders MODIFY COLUMN order_status ENUM('confirmed', 'inscribing_wish', 'shipped', 'out_for_delivery', 'delivered', 'cancelled') DEFAULT 'confirmed';
+  `);
+  const [cols] = await connection.query("SHOW COLUMNS FROM orders LIKE 'razorpay_order_id';");
+  if (cols.length === 0) {
+    await connection.query(`
+      ALTER TABLE orders
+      ADD COLUMN razorpay_order_id VARCHAR(100) NULL AFTER payment_status,
+      ADD COLUMN razorpay_payment_id VARCHAR(100) NULL AFTER razorpay_order_id,
+      ADD COLUMN razorpay_signature VARCHAR(255) NULL AFTER razorpay_payment_id;
+    `);
+  }
+  const [delCols] = await connection.query("SHOW COLUMNS FROM orders LIKE 'delivery_partner_id';");
+  if (delCols.length === 0) {
+    await connection.query(`
+      ALTER TABLE orders
+      ADD COLUMN delivery_partner_id INT NULL AFTER order_status,
+      ADD COLUMN delivery_otp VARCHAR(6) NULL AFTER delivery_partner_id,
+      ADD COLUMN delivery_verified BOOLEAN DEFAULT FALSE AFTER delivery_otp,
+      ADD COLUMN delivery_notes VARCHAR(255) NULL AFTER delivery_verified,
+      ADD COLUMN assigned_at TIMESTAMP NULL AFTER delivery_notes,
+      ADD COLUMN out_for_delivery_at TIMESTAMP NULL AFTER assigned_at,
+      ADD COLUMN delivered_at TIMESTAMP NULL AFTER out_for_delivery_at;
+    `);
+  }
+  await connection.query(`UPDATE orders SET delivery_otp = LPAD(FLOOR(1000 + RAND() * 9000), 4, '0') WHERE delivery_otp IS NULL;`);
+
+  console.log('Seeding products (₹199 & ₹349)...');
+  await connection.query("DELETE FROM products WHERE id = 'midnight-constellation-box';");
+
   const products = [
     {
       id: 'make-your-wish-sky-lantern',
-      name: 'MAKE YOUR WISH — Celestial Sky Lantern',
+      name: 'Celestial Wish Lantern — Single Pack',
       slug: 'make-your-wish-sky-lantern',
-      tagline: 'Individual Celebration Edition',
-      price: 1499,
-      original_price: 1999,
+      tagline: '1 Eco-Bamboo Sky Lantern • Free Gold Wish Inscription',
+      price: 199,
+      original_price: 299,
       rating: 4.9,
       reviews_count: 486,
-      stock_units: 120,
+      stock_units: 150,
       badge: 'Best Seller',
       description: 'A hand-crafted sky lantern created specifically for New Year midnight wish release. Constructed with certified flame-retardant ivory rice paper, lightweight organic bamboo ribs, and a drip-free organic beeswax fuel cell. Includes our custom golden wish inscription service.',
       details_json: JSON.stringify([
-        { label: 'Material', value: '100% Biodegradable Ivory Rice Paper & Organic Bamboo' },
-        { label: 'Dimensions', value: 'Height 85 cm · Flight Diameter 45 cm' },
-        { label: 'Fuel Cell', value: 'Clean-burning Non-drip Wax Cell (10-14 min gentle ascent)' },
-        { label: 'Wish Inscription', value: 'Hand-inscribed or Printed Gold Lettering on Lantern Wing' },
-        { label: 'Safety Rating', value: 'DIN 4102-B1 Flame Retardant Certified & Wire-Free' }
+        { label: 'Quantity', value: '1 Celestial Sky Lantern + Non-Drip Fuel Cell' },
+        { label: 'Craft', value: '100% Wire-Free Organic Bamboo & Flame-Retardant Rice Paper' },
+        { label: 'Wish Service', value: 'Complimentary Gold Calligraphy Wish Inscription' }
       ]),
       images_json: JSON.stringify([
         { src: '/images/product-1.png', alt: 'Ivory sky lantern glowing warmly against midnight sky' },
-        { src: '/images/product-2.png', alt: 'Close-up of golden textured rice paper and bamboo weave' },
-        { src: '/images/product-3.png', alt: 'Sky lantern illuminated near tranquil waters' }
+        { src: '/images/product-2.png', alt: 'Close-up of golden textured rice paper and bamboo weave' }
       ]),
       is_featured: true,
     },
     {
       id: 'twin-star-duo-lantern',
-      name: 'Twin Star Duo — Couple & Bond Edition',
+      name: 'Twin Star Celebration Duo — Pack of 2',
       slug: 'twin-star-duo-lantern',
-      tagline: 'Pack of 2 Matching Sky Lanterns',
-      price: 2499,
-      original_price: 3499,
+      tagline: '2 Harmonized Sky Lanterns • Couples & Family Pack',
+      price: 349,
+      original_price: 599,
       rating: 5.0,
       reviews_count: 312,
-      stock_units: 85,
-      badge: 'Couple Favorite',
-      description: 'Double the wonder for you and your special partner or loved one. Includes two harmonized celestial lanterns, dual calligraphy wish slips, and paired lighting wicks to release together as one countdown reaches zero.',
+      stock_units: 100,
+      badge: 'Best Value',
+      description: 'Double the wonder for you and your partner, family member, or best friend. Includes two harmonized celestial bamboo lanterns, dual calligraphy wish slips, and paired lighting wicks to release together as one countdown reaches zero.',
       details_json: JSON.stringify([
-        { label: 'Quantity', value: '2 Matching Celestial Sky Lanterns' },
-        { label: 'Material', value: 'Golden-rimmed ivory rice paper with bamboo weave' },
-        { label: 'Included Gift', value: 'Pair of Gold Metallic Wish Markers & Velvet Keepsake Pouch' },
-        { label: 'Safety Rating', value: 'Wire-free, eco-safe & 100% biodegradable' }
+        { label: 'Quantity', value: '2 Matching Celestial Sky Lanterns + 2 Fuel Cells' },
+        { label: 'Bonus Gift', value: 'Gold Metallic Wish Marker & Keepsake Wish Card' },
+        { label: 'Safety', value: '100% Wire-Free Bamboo & DIN 4102-B1 Flame Tested' }
       ]),
       images_json: JSON.stringify([
         { src: '/images/product-2.png', alt: 'Twin lanterns glowing side by side' },
-        { src: '/images/product-1.png', alt: 'Lantern glowing against midnight black' },
-        { src: '/images/product-3.png', alt: 'Lantern floating in harmony' }
-      ]),
-      is_featured: true,
-    },
-    {
-      id: 'midnight-constellation-box',
-      name: 'Midnight Constellation — Grand Family Box (Set of 5)',
-      slug: 'midnight-constellation-box',
-      tagline: 'Family & Group Gathering Box',
-      price: 4999,
-      original_price: 6999,
-      rating: 4.9,
-      reviews_count: 189,
-      stock_units: 45,
-      badge: 'Best Value',
-      description: 'The ultimate New Year celebration experience for families and friend groups. Five individually sealed celestial lanterns, five custom wish inscriptions, a protective gift crate, and premium long-reach safety matchsticks.',
-      details_json: JSON.stringify([
-        { label: 'Quantity', value: '5 Individually Sealed Celestial Sky Lanterns' },
-        { label: 'Accessories', value: '5 Custom Gold Wish Ribbons, 2 Metallic Calligraphy Pens' },
-        { label: 'Packaging', value: 'Midnight Blue Deluxe Keepsake Rigid Gift Box' },
-        { label: 'Delivery', value: 'Express Guaranteed Delivery before 31st December' }
-      ]),
-      images_json: JSON.stringify([
-        { src: '/images/product-3.png', alt: 'Family celebration with multiple lanterns in night sky' },
-        { src: '/images/product-1.png', alt: 'Grand celestial lantern glowing' },
-        { src: '/images/product-2.png', alt: 'Detailed bamboo frame texture' }
+        { src: '/images/product-1.png', alt: 'Lantern glowing against midnight black' }
       ]),
       is_featured: true,
     }

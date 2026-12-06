@@ -13,6 +13,7 @@ export function BrandStory() {
               src="/images/story-dream.png"
               alt="Person releasing an illuminated golden sky lantern into the evening sky"
               fill
+              sizes="(max-width: 1024px) 100vw, 560px"
               className="object-cover"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-slate-900/60 via-transparent to-transparent" />

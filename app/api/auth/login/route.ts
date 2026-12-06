@@ -1,12 +1,12 @@
 import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
-import { comparePassword, signToken, AUTH_COOKIE_NAME } from '@/lib/auth';
+import { comparePassword, signToken, AUTH_COOKIE_NAME, isHttpsRequest } from '@/lib/auth';
 import { rateLimit, getClientIp } from '@/lib/rate-limit';
 
 export async function POST(request: Request) {
   try {
     const clientIp = getClientIp(request);
-    const rl = await rateLimit(clientIp, 'auth_login', 6, 60);
+    const rl = await rateLimit(clientIp, 'auth_login', 10, 60);
     if (!rl.success) {
       return NextResponse.json(
         { error: 'Too many login attempts. Please wait 1 minute before trying again.' },
@@ -43,7 +43,7 @@ export async function POST(request: Request) {
       name: userRecord.name,
       email: userRecord.email,
       phone: userRecord.phone,
-      role: userRecord.role as 'user' | 'admin',
+      role: userRecord.role as 'user' | 'admin' | 'delivery',
     };
 
     const token = signToken(user);
@@ -51,14 +51,19 @@ export async function POST(request: Request) {
     const response = NextResponse.json({
       success: true,
       user,
-      message: user.role === 'admin' ? 'Welcome back, Administrator!' : `Welcome back, ${user.name}!`,
+      message:
+        user.role === 'admin'
+          ? 'Welcome back, Administrator!'
+          : user.role === 'delivery'
+          ? `Welcome back, Rider ${user.name}!`
+          : `Welcome back, ${user.name}!`,
     });
 
     response.cookies.set({
       name: AUTH_COOKIE_NAME,
       value: token,
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
+      secure: isHttpsRequest(request),
       sameSite: 'lax',
       path: '/',
       maxAge: 30 * 24 * 60 * 60,

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
-import { hashPassword, signToken, AUTH_COOKIE_NAME } from '@/lib/auth';
+import { hashPassword, signToken, AUTH_COOKIE_NAME, isHttpsRequest } from '@/lib/auth';
+import { cacheDel } from '@/lib/cache';
 
 export async function POST(request: Request) {
   try {
@@ -16,7 +17,6 @@ export async function POST(request: Request) {
 
     const cleanEmail = String(email).trim().toLowerCase();
 
-    // Check if user already exists
     const existing = await query<any[]>('SELECT id FROM users WHERE email = ?', [cleanEmail]);
     if (existing.length > 0) {
       return NextResponse.json({ error: 'An account with this email already exists. Please log in.' }, { status: 409 });
@@ -37,6 +37,7 @@ export async function POST(request: Request) {
       role: 'user' as const,
     };
 
+    await cacheDel('stats:admin');
     const token = signToken(user);
 
     const response = NextResponse.json({ success: true, user, message: 'Account created successfully!' });
@@ -44,10 +45,10 @@ export async function POST(request: Request) {
       name: AUTH_COOKIE_NAME,
       value: token,
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
+      secure: isHttpsRequest(request),
       sameSite: 'lax',
       path: '/',
-      maxAge: 30 * 24 * 60 * 60, // 30 days
+      maxAge: 30 * 24 * 60 * 60,
     });
 
     return response;

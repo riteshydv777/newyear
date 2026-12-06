@@ -27,6 +27,8 @@ export default function LoginPage() {
     if (res.success) {
       if (res.user?.role === 'admin') {
         router.push('/admin');
+      } else if (res.user?.role === 'delivery') {
+        router.push('/delivery');
       } else {
         router.push('/orders');
       }
@@ -96,6 +98,7 @@ export default function LoginPage() {
             <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-3 text-[0.72rem] text-amber-900 space-y-1">
               <p className="font-bold">Quick Test Accounts:</p>
               <p>• Admin: <code className="bg-amber-100 px-1 py-0.5 rounded font-bold">admin@makeyourwish.com</code> / <code className="bg-amber-100 px-1 py-0.5 rounded font-bold">admin123</code></p>
+              <p>• Delivery Rider: <code className="bg-amber-100 px-1 py-0.5 rounded font-bold">rider@makeyourwish.com</code> / <code className="bg-amber-100 px-1 py-0.5 rounded font-bold">rider123</code></p>
               <p>• Customer: <code className="bg-amber-100 px-1 py-0.5 rounded font-bold">user@example.com</code> / <code className="bg-amber-100 px-1 py-0.5 rounded font-bold">user123</code></p>
             </div>
 

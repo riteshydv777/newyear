@@ -66,49 +66,49 @@ export function TrustBadges() {
         <div className="overflow-hidden rounded-3xl border border-slate-200 bg-slate-50/60 shadow-lg">
           <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200">
             {/* Feature Column */}
-            <div className="p-6 sm:p-8 space-y-6 bg-white">
-              <h3 className="font-serif text-lg font-bold text-slate-900">Quality Checklist</h3>
-              <ul className="space-y-6 text-xs font-semibold text-slate-600 pt-1">
-                <li className="h-10 flex items-center">Structural Frame</li>
-                <li className="h-10 flex items-center">Canopy Paper Material</li>
-                <li className="h-10 flex items-center">Fuel Cell Technology</li>
-                <li className="h-10 flex items-center">Flight Duration & Altitude</li>
-                <li className="h-10 flex items-center">Custom Wish Calligraphy</li>
-                <li className="h-10 flex items-center">Pre-New Year Guarantee</li>
+            <div className="p-6 sm:p-8 space-y-5 bg-white">
+              <h3 className="text-lg font-bold text-slate-900">Quality Checklist</h3>
+              <ul className="space-y-4 text-xs font-semibold text-slate-600 pt-1">
+                <li className="min-h-10 flex items-center">Structural Frame</li>
+                <li className="min-h-10 flex items-center">Canopy Paper Material</li>
+                <li className="min-h-10 flex items-center">Fuel Cell Technology</li>
+                <li className="min-h-10 flex items-center">Flight Duration & Altitude</li>
+                <li className="min-h-10 flex items-center">Custom Wish Calligraphy</li>
+                <li className="min-h-10 flex items-center">Pre-New Year Guarantee</li>
               </ul>
             </div>
 
             {/* MAKE YOUR WISH column (highlighted) */}
-            <div className="p-6 sm:p-8 bg-amber-50/70 space-y-6 border-y-2 md:border-y-0 md:border-x-2 border-amber-400 relative">
+            <div className="p-6 sm:p-8 bg-amber-50/70 space-y-5 border-y-2 md:border-y-0 md:border-x-2 border-amber-400 relative">
               <div>
                 <span className="rounded-full bg-amber-600 px-3 py-0.5 text-[0.65rem] font-bold text-white uppercase tracking-wider">
                   Certified Genuine
                 </span>
-                <h3 className="font-serif text-xl font-bold text-amber-900 mt-1">MAKE YOUR WISH</h3>
+                <h3 className="text-xl font-bold text-amber-900 mt-1">MAKE YOUR WISH</h3>
               </div>
 
-              <ul className="space-y-6 text-xs text-slate-800 pt-1">
-                <li className="h-10 flex items-center gap-2 font-medium">
+              <ul className="space-y-4 text-xs text-slate-800 pt-1">
+                <li className="min-h-10 flex items-center gap-2 font-medium">
                   <Check className="size-4 text-emerald-600 shrink-0" />
                   <span>100% Organic Bamboo (Wire-Free & Bird-Safe)</span>
                 </li>
-                <li className="h-10 flex items-center gap-2 font-medium">
+                <li className="min-h-10 flex items-center gap-2 font-medium">
                   <Check className="size-4 text-emerald-600 shrink-0" />
                   <span>DIN 4102-B1 Flame-Retardant Rice Paper</span>
                 </li>
-                <li className="h-10 flex items-center gap-2 font-medium">
+                <li className="min-h-10 flex items-center gap-2 font-medium">
                   <Check className="size-4 text-emerald-600 shrink-0" />
                   <span>Clean Organic Beeswax Non-Drip Fuel Cell</span>
                 </li>
-                <li className="h-10 flex items-center gap-2 font-medium">
+                <li className="min-h-10 flex items-center gap-2 font-medium">
                   <Check className="size-4 text-emerald-600 shrink-0" />
                   <span>10 - 14 Mins Gentle Ascent (High Altitude Burnout)</span>
                 </li>
-                <li className="h-10 flex items-center gap-2 font-medium">
+                <li className="min-h-10 flex items-center gap-2 font-medium">
                   <Check className="size-4 text-emerald-600 shrink-0" />
                   <span>Included Hand-Inscribed Gold Calligraphy</span>
                 </li>
-                <li className="h-10 flex items-center gap-2 font-medium">
+                <li className="min-h-10 flex items-center gap-2 font-medium">
                   <Check className="size-4 text-emerald-600 shrink-0" />
                   <span>Guaranteed Pre-Dec 31 Priority Air Courier</span>
                 </li>
@@ -116,30 +116,30 @@ export function TrustBadges() {
             </div>
 
             {/* Roadside Cheap Knock-offs */}
-            <div className="p-6 sm:p-8 space-y-6 bg-white opacity-80">
-              <h3 className="font-serif text-lg font-semibold text-slate-500">Roadside Cheap Knock-offs</h3>
-              <ul className="space-y-6 text-xs text-slate-500 pt-1">
-                <li className="h-10 flex items-center gap-2">
+            <div className="p-6 sm:p-8 space-y-5 bg-white opacity-80">
+              <h3 className="text-lg font-semibold text-slate-500">Roadside Cheap Knock-offs</h3>
+              <ul className="space-y-4 text-xs text-slate-500 pt-1">
+                <li className="min-h-10 flex items-center gap-2">
                   <X className="size-4 text-red-500 shrink-0" />
                   <span>Rusty metal wire (severe hazard to birds & cattle)</span>
                 </li>
-                <li className="h-10 flex items-center gap-2">
+                <li className="min-h-10 flex items-center gap-2">
                   <X className="size-4 text-red-500 shrink-0" />
                   <span>Thin tissue paper (catches fire immediately when tilted)</span>
                 </li>
-                <li className="h-10 flex items-center gap-2">
+                <li className="min-h-10 flex items-center gap-2">
                   <X className="size-4 text-red-500 shrink-0" />
                   <span>Kerosene-soaked cloth (smokes heavily & drips hot oil)</span>
                 </li>
-                <li className="h-10 flex items-center gap-2">
+                <li className="min-h-10 flex items-center gap-2">
                   <X className="size-4 text-red-500 shrink-0" />
                   <span>Unstable 2-minute flight (crashes prematurely)</span>
                 </li>
-                <li className="h-10 flex items-center gap-2">
+                <li className="min-h-10 flex items-center gap-2">
                   <X className="size-4 text-red-500 shrink-0" />
                   <span>None (Blank, generic paper)</span>
                 </li>
-                <li className="h-10 flex items-center gap-2">
+                <li className="min-h-10 flex items-center gap-2">
                   <X className="size-4 text-red-500 shrink-0" />
                   <span>No delivery timeline, frequently arrives damaged</span>
                 </li>

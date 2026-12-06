@@ -2,6 +2,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { cookies } from 'next/headers';
 import { query } from './db';
+import { cacheRemember } from './cache';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'super_secret_make_your_wish_key_2027';
 const COOKIE_NAME = 'myw_auth_token';
@@ -11,7 +12,7 @@ export interface AuthUser {
   name: string;
   email: string;
   phone?: string;
-  role: 'user' | 'admin';
+  role: 'user' | 'admin' | 'delivery';
 }
 
 export async function hashPassword(password: string): Promise<string> {
@@ -44,6 +45,16 @@ export function verifyToken(token: string): AuthUser | null {
   }
 }
 
+export function isHttpsRequest(request: Request): boolean {
+  const proto = request.headers.get('x-forwarded-proto');
+  if (proto) return proto.includes('https');
+  try {
+    return new URL(request.url).protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
 export async function getAuthSession(): Promise<AuthUser | null> {
   try {
     const cookieStore = await cookies();
@@ -53,11 +64,14 @@ export async function getAuthSession(): Promise<AuthUser | null> {
     const payload = verifyToken(token);
     if (!payload || !payload.id) return null;
 
-    // Verify user exists in MySQL
-    const users = await query<any[]>('SELECT id, name, email, phone, role FROM users WHERE id = ?', [payload.id]);
-    if (!users || users.length === 0) return null;
+    // Cache user lookup for 60s to avoid redundant MySQL hits on concurrent requests
+    const user = await cacheRemember<AuthUser | null>(`user:session:${payload.id}`, 60, async () => {
+      const users = await query<any[]>('SELECT id, name, email, phone, role FROM users WHERE id = ?', [payload.id]);
+      if (!users || users.length === 0) return null;
+      return users[0] as AuthUser;
+    });
 
-    return users[0] as AuthUser;
+    return user;
   } catch {
     return null;
   }
